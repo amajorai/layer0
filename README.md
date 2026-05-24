@@ -6,6 +6,12 @@ Hybrid RAG (vector + knowledge graph) and long-term memory for AI agents — wri
 
 One binary. One SQLite file. `layer0 serve` and you're done.
 
+[![Stars](https://shieldcn.dev/github/stars/amajorai/layer0.svg)](https://github.com/amajorai/layer0)
+[![Forks](https://shieldcn.dev/github/forks/amajorai/layer0.svg)](https://github.com/amajorai/layer0)
+[![License](https://shieldcn.dev/github/license/amajorai/layer0.svg)](https://github.com/amajorai/layer0)
+[![Issues](https://shieldcn.dev/github/issues/amajorai/layer0.svg)](https://github.com/amajorai/layer0/issues)
+[![Release](https://shieldcn.dev/github/release/amajorai/layer0.svg)](https://github.com/amajorai/layer0/releases)
+
 ## Get started
 
 ### For humans
@@ -279,3 +285,13 @@ Named databases each get a dedicated SQLite file at `~/.layer0/databases/<name>.
 ## License
 
 MIT
+
+## Star History
+
+<a href="https://www.star-history.com/#amajorai/layer0&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=amajorai/layer0&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=amajorai/layer0&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=amajorai/layer0&type=Date" />
+ </picture>
+</a>
