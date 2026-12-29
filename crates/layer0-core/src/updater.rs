@@ -144,7 +144,7 @@ fn extract_binaries(bytes: &[u8], archive_name: &str, dest: &Path) -> Result<Vec
         anyhow::ensure!(zip.len() <= 4096, "Too many archive entries");
         for i in 0..zip.len() {
             let mut file = zip.by_index(i)?;
-            let name = file.name().to_string();
+            let name = file.name()?.into_owned();
             if let Some(base) = is_target_binary(&name) {
                 let path = dest.join(&base);
                 let declared = file.size();

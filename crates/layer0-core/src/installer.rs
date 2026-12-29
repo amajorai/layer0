@@ -287,7 +287,7 @@ fn extract_archive(bytes: &[u8], filename: &str, dest: &Path) -> Result<()> {
         anyhow::ensure!(archive.len() <= 4096, "Too many archive entries");
         for i in 0..archive.len() {
             let mut file = archive.by_index(i)?;
-            let name = file.name().to_string();
+            let name = file.name()?.into_owned();
             anyhow::ensure!(
                 file.unix_mode()
                     .is_none_or(|mode| mode & 0o170000 != 0o120000),
