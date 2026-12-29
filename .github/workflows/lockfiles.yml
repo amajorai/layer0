@@ -1,0 +1,68 @@
+name: Lockfiles
+
+# Rebuilds Cargo.lock on GitHub Actions for dependency bumps, so nobody runs
+# cargo on their own machine to update it. Started by hand with a change that
+# is not pushed yet (the Cargo.toml bumps and the code they need), as a Git
+# blob, so master never has a Cargo.lock that does not match:
+#   gh api repos/amajorai/layer0/git/blobs -f encoding=utf-8 -F content=@deps.patch --jq .sha
+#   gh workflow run lockfiles.yml -R amajorai/layer0 -f patch=<blob> -f exact="rustls@0.23.49"
+# It uploads Cargo.lock as the "lockfiles" artifact, to push with the change,
+# then builds and tests the result.
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: The change, as a blob (empty for only the exact versions)
+        default: ""
+        type: string
+      exact:
+        description: Space-separated <crate>@<version> for crates that Cargo.toml does not list
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-lock:
+    name: Cargo.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BLOB: ${{ inputs.patch }}
+        run: |
+          [[ "$BLOB" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::patch must be a blob"; exit 1; }
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/git/blobs/$BLOB" > "$RUNNER_TEMP/change.patch"
+          git apply --whitespace=nowarn "$RUNNER_TEMP/change.patch"
+      - name: Update Cargo.lock
+        env:
+          EXACT: ${{ inputs.exact }}
+        run: |
+          cargo update --workspace
+          for crate in $EXACT; do
+            [[ "$crate" =~ ^[a-z0-9_-]+@[0-9][0-9.]*$ ]] || { echo "::error::Not <crate>@<version>: $crate"; exit 1; }
+            cargo update -p "${crate%@*}" --precise "${crate#*@}"
+          done
+          git diff --stat
+          grep -A1 -E '^name = "(rsa|rustls|rustls-webpki|quinn-proto|lru|sqlx)"$' Cargo.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lockfiles
+          path: Cargo.lock
+          retention-days: 7
+      - name: Build
+        run: cargo build --workspace --locked
+      - name: Test
+        run: cargo test --workspace --locked
