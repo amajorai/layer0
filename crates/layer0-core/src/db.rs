@@ -16,7 +16,7 @@ fn register_sqlite_vec() {
             *const (),
             unsafe extern "C" fn(
                 *mut libsqlite3_sys::sqlite3,
-                *mut *const std::ffi::c_char,
+                *mut *mut std::ffi::c_char,
                 *const libsqlite3_sys::sqlite3_api_routines,
             ) -> std::ffi::c_int,
         >(
@@ -50,7 +50,7 @@ async fn open_pool(config: &Config, url: &str) -> Result<SqlitePool> {
     Ok(pool)
 }
 
-async fn apply_migration(pool: &SqlitePool, name: &str, sql: &str) -> Result<()> {
+async fn apply_migration(pool: &SqlitePool, name: &str, sql: &'static str) -> Result<()> {
     let exists: bool = sqlx::query_scalar("SELECT COUNT(*) > 0 FROM _migrations WHERE name = ?")
         .bind(name)
         .fetch_one(pool)
@@ -299,10 +299,11 @@ pub async fn run_migrations(pool: &SqlitePool, embedding_dims: usize) -> Result<
 
     // sqlite-vec ANN index. Dimension is fixed at first init; changing the
     // embedding model to a different dimension requires recreating this table.
-    sqlx::query(&format!(
+    // Safe: the only value in the statement is a number from the config.
+    sqlx::query(sqlx::AssertSqlSafe(format!(
         "CREATE VIRTUAL TABLE IF NOT EXISTS vec_chunks USING vec0(embedding float[{}] distance_metric=cosine)",
         embedding_dims
-    ))
+    )))
     .execute(pool)
     .await?;
 
